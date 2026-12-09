@@ -242,13 +242,15 @@ function saveSoundPref() {
 }
 
 function updateMode() {
-  const hasAI = state.ai.provider && state.ai.provider !== 'none';
-  els.modeBadge.textContent = hasAI
-    ? `AI · ${state.ai.label || state.ai.provider}`
-    : '本地木刻';
-  els.wishModeNote.textContent = hasAI
-    ? 'AI 生图已接入 · 后端失败时自动转本地木刻'
-    : 'AI 未接入：请用「启动AI服务.bat」打开 http://localhost:4173/，不要用 8000/Netlify/file';
+  // 不在界面暴露 AI / 豆包 / 供应商信息
+  if (els.modeBadge) {
+    els.modeBadge.hidden = true;
+    els.modeBadge.textContent = '';
+  }
+  if (els.wishModeNote) {
+    els.wishModeNote.hidden = true;
+    els.wishModeNote.textContent = '';
+  }
 }
 
 // —— 起愿 ——
@@ -532,7 +534,7 @@ async function enterCarve() {
   const useAI = state.ai.provider && state.ai.provider !== 'none';
   if (useAI) {
     els.aiWait.hidden = false;
-    els.aiWaitText.textContent = `${state.ai.label || 'AI'} 正在依相刻版…`;
+    els.aiWaitText.textContent = '相入版中，候刀…';
     els.carveStatus.textContent = '送相入版，候刀…';
     carveTimer = setTimeout(() => {
       if (token === carveToken && !carveSettled) {
@@ -568,10 +570,9 @@ async function carveAI(token) {
   } catch (e) {
     if (token !== carveToken || carveSettled) return;
     console.warn(e);
-    const msg = e && e.message ? String(e.message).slice(0, 180) : '未知错误';
-    toast('AI 未成：' + msg + '，已转本地木刻', 9000);
-    els.carveMeta.textContent = 'AI 失败：' + msg;
-    els.carveStatus.textContent = 'AI 失败，已转本地木刻';
+    toast('刻版未成，已转本地木刻', 9000);
+    els.carveMeta.textContent = '刻版未成 · 已转本地木刻';
+    els.carveStatus.textContent = '刻版未成，已转本地木刻';
     els.aiWait.hidden = true;
     localCarve(token);
   }
@@ -595,7 +596,7 @@ function settleFullPrint(token, img, provider) {
   const iw = img.naturalWidth || img.width;
   const ih = img.naturalHeight || img.height;
   if (!iw || !ih) {
-    carvingFailed('AI 返回空图');
+    carvingFailed('印面为空');
     return;
   }
   const s = Math.min(W / iw, H / ih);
@@ -624,14 +625,14 @@ function settleFullPrint(token, img, provider) {
   state.providerUsed = provider;
   state.meta = {
     number: number,
-    numberText: 'AI 整张印面',
+    numberText: '整张印面',
     year: '',
     title: customTitle,
     wish: state.theme.wish,
     tone: labels[state.tone] || '墨',
     toneKey: state.tone,
   };
-  els.carveMeta.textContent = 'AI 整张印面 · 可继续上墨';
+  els.carveMeta.textContent = '整张印面 · 可继续上墨';
   animateCarve(token);
 }
 
@@ -734,7 +735,7 @@ async function settle(token, mask, provider) {
         ? '本地木刻'
         : provider === 'import'
         ? '甲马稿导入'
-        : `AI 刻版 · ${state.ai.label || provider}`;
+        : '整张印面';
     els.carveMeta.textContent = `${providerText} · ${composed.meta.numberText}`;
     els.carveStatus.textContent = '版已刻成 · 请上墨';
     animateCarve(token);
