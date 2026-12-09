@@ -18,6 +18,12 @@ services:
         value: 2K
       - key: HOST
         value: 0.0.0.0
+      - key: AI_COOLDOWN_MS
+        value: "60000"
+      - key: AI_DAILY_LIMIT
+        value: "5"
+      - key: AI_DAY_OFFSET_HOURS
+        value: "8"
       # 在 Render 后台填写真实 Key，不要写进仓库
       - key: ARK_API_KEY
         sync: false
