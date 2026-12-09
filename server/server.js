@@ -58,6 +58,71 @@ function resolveProvider() {
 const PROVIDER = resolveProvider();
 let lastAIError = '';
 
+function envNumber(name, fallback) {
+  const n = Number(env[name]);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+// 免费实例重启后内存会清零；这是软限制，预算预警仍是最后防线
+const AI_COOLDOWN_MS = Math.max(0, envNumber('AI_COOLDOWN_MS', 60000));
+const AI_DAILY_LIMIT = Math.max(0, envNumber('AI_DAILY_LIMIT', 5));
+const AI_DAY_OFFSET_HOURS = envNumber('AI_DAY_OFFSET_HOURS', 8);
+const aiRateStore = new Map();
+
+function dayKey() {
+  return new Date(Date.now() + AI_DAY_OFFSET_HOURS * 3600 * 1000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+function clientIp(req) {
+  const xf = req.headers['x-forwarded-for'];
+  const raw = Array.isArray(xf) ? xf[0] : xf || '';
+  return String(raw.split(',')[0] || req.socket.remoteAddress || 'unknown')
+    .trim()
+    .replace(/^::ffff:/, '');
+}
+
+function checkAIRateLimit(ip) {
+  const now = Date.now();
+  const day = dayKey();
+  let rec = aiRateStore.get(ip);
+
+  if (!rec || rec.day !== day) {
+    rec = { day: day, count: 0, lastAt: 0 };
+    aiRateStore.set(ip, rec);
+  }
+
+  if (AI_COOLDOWN_MS > 0 && now - rec.lastAt < AI_COOLDOWN_MS) {
+    return {
+      ok: false,
+      error: 'cooldown',
+      message:
+        `同一 IP 每 ${Math.round(AI_COOLDOWN_MS / 1000)} 秒只能生成一次，` +
+        `请 ${Math.ceil((AI_COOLDOWN_MS - (now - rec.lastAt)) / 1000)} 秒后再试。`,
+    };
+  }
+
+  if (AI_DAILY_LIMIT > 0 && rec.count >= AI_DAILY_LIMIT) {
+    return {
+      ok: false,
+      error: 'daily_limit',
+      message: `单个 IP 每天最多生成 ${AI_DAILY_LIMIT} 次，请明天再试。`,
+    };
+  }
+
+  rec.lastAt = now;
+  rec.count += 1;
+
+  if (aiRateStore.size > 5000) {
+    for (const [key, value] of aiRateStore) {
+      if (value.day !== day) aiRateStore.delete(key);
+    }
+  }
+
+  return { ok: true, remaining: AI_DAILY_LIMIT - rec.count };
+}
+
 function providerLabel(p) {
   if (p === 'ark') return '豆包 Seedream';
   if (p === 'gemini') return 'Gemini';
@@ -305,6 +370,15 @@ async function handleGenerate(req, res) {
     return;
   }
 
+  const rate = checkAIRateLimit(clientIp(req));
+  if (!rate.ok) {
+    sendJson(res, 429, {
+      error: rate.error,
+      message: rate.message,
+    });
+    return;
+  }
+
   const prompt = buildPrompt(body.theme, body.title, body.tone, body.bottom);
 
   try {
@@ -402,6 +476,10 @@ const server = http.createServer(async (req, res) => {
         model: PROVIDER === 'ark' ? env.ARK_MODEL : env.GEMINI_MODEL,
         size: PROVIDER === 'ark' ? env.ARK_SIZE : '',
         lastError: lastAIError || '',
+        limits: {
+          cooldownMs: AI_COOLDOWN_MS,
+          dailyPerIp: AI_DAILY_LIMIT,
+        },
       });
       return;
     }
