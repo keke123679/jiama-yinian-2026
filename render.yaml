@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: jiama-yinian
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "18"
+      - key: AI_PROVIDER
+        value: ark
+      - key: ARK_MODEL
+        value: doubao-seedream-4-0-20260415
+      - key: ARK_BASE_URL
+        value: https://ark.cn-beijing.volces.com/api/v3/images/generations
+      - key: ARK_SIZE
+        value: 2K
+      - key: HOST
+        value: 0.0.0.0
+      # 在 Render 后台填写真实 Key，不要写进仓库
+      - key: ARK_API_KEY
+        sync: false

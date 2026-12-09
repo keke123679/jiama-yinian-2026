@@ -1,0 +1,13 @@
+{
+  "name": "jiama-yinian-chengyin",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "甲马 · 一念成印：把一张照片刻成一枚朱红甲马印。",
+  "scripts": {
+    "start": "node server/server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

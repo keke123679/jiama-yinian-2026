@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1"
+  />
+  <meta name="theme-color" content="#f4eedd" />
+  <meta name="description" content="甲马 · 一念成印：把一张照片刻成一枚单色甲马印。" />
+  <title>甲马 · 一念成印</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles-paper.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="ambient" aria-hidden="true"></div>
+
+    <svg class="opening-defs" aria-hidden="true" focusable="false">
+      <defs>
+        <filter
+          id="opening-rough"
+          x="-8%"
+          y="-14%"
+          width="116%"
+          height="128%"
+          color-interpolation-filters="sRGB"
+        >
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.016 0.045"
+            numOctaves="3"
+            seed="23"
+            result="noise"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="noise"
+            scale="13"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+        <filter
+          id="jiama-rough-text"
+          x="-5%"
+          y="-12%"
+          width="110%"
+          height="124%"
+          color-interpolation-filters="sRGB"
+        >
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.05 0.12"
+            numOctaves="2"
+            seed="7"
+            result="noise"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="noise"
+            scale="1.6"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+        <filter
+          id="jiama-rough-button"
+          x="-4%"
+          y="-10%"
+          width="108%"
+          height="120%"
+          color-interpolation-filters="sRGB"
+        >
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.045 0.11"
+            numOctaves="2"
+            seed="17"
+            result="noise"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="noise"
+            scale="2.2"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+        <filter
+          id="jiama-rough-chip"
+          x="-3%"
+          y="-8%"
+          width="106%"
+          height="116%"
+          color-interpolation-filters="sRGB"
+        >
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency="0.08 0.2"
+            numOctaves="2"
+            seed="5"
+            result="noise"
+          />
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="noise"
+            scale="0.9"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+      </defs>
+    </svg>
+
+    <div class="opening" id="opening" aria-label="甲马开卷">
+      <div class="opening-stage" id="opening-stage">
+        <div class="opening-papers" aria-hidden="true">
+          <span class="opening-paper paper-back-2"></span>
+          <span class="opening-paper paper-back-1"></span>
+          <span class="opening-paper paper-front"></span>
+        </div>
+        <div class="opening-inner">
+          <h2 class="opening-title" aria-label="云南甲马印章">
+            <span class="opening-title-art-wrap">
+              <canvas
+                class="opening-title-art"
+                id="opening-title-art"
+                width="1800"
+                height="360"
+                aria-hidden="true"
+              ></canvas>
+            </span>
+          </h2>
+          <button
+            class="opening-start"
+            id="opening-start"
+            type="button"
+            aria-label="开始体验"
+          >
+            <span class="opening-start-art-wrap">
+              <canvas
+                class="opening-start-art"
+                id="opening-start-art"
+                width="1400"
+                height="420"
+                aria-hidden="true"
+              ></canvas>
+            </span>
+          </button>
+        </div>
+        <span class="opening-seal-art" aria-hidden="true">
+          <img src="./微信图片_20261102233409_1413_2.jpg" alt="" />
+        </span>
+      </div>
+    </div>
+
+    <div class="boot-error" id="boot-error" hidden>
+      <div class="boot-error-card">
+        <p class="kicker">启动提示</p>
+        <h2 id="boot-error-title">页面没有加载起来</h2>
+        <p id="boot-error-text"></p>
+        <pre id="boot-error-detail" hidden></pre>
+        <button class="btn btn-ghost" id="boot-error-close" type="button">知道了</button>
+      </div>
+    </div>
+
+    <header class="topbar" id="topbar" hidden>
+      <div class="topbar-left">
+        <button
+          class="sound-btn"
+          id="sound-btn"
+          type="button"
+          aria-label="开启或关闭声音"
+          aria-pressed="true"
+        >
+          <span class="sound-dot"></span><span>声</span>
+        </button>
+        <button
+          class="archive-btn"
+          id="archive-btn"
+          type="button"
+          aria-haspopup="dialog"
+        >
+          印谱
+        </button>
+      </div>
+      <div class="stage-chip">
+        <span class="stage-num" id="stage-num">壹</span>
+        <span class="stage-name" id="stage-name">起愿</span>
+      </div>
+      <div class="topbar-note" id="mode-badge">本地木刻</div>
+      <div class="rail" id="rail" aria-hidden="true"></div>
+    </header>
+
+    <main id="main">
+      <!-- 序 -->
+      <section class="screen intro active" id="s-intro">
+        <div class="intro-stamp" aria-hidden="true">印</div>
+        <div class="intro-inner">
+          <div class="intro-mark" aria-hidden="true">
+            <div class="intro-seal"><span>甲</span><span>马</span></div>
+            <div class="intro-seal-ring"></div>
+          </div>
+          <p class="eyebrow">云南 · 大理 · 白族纸马</p>
+          <h1 class="intro-title">甲马</h1>
+          <p class="intro-sub">一相 · 一愿 · 一印</p>
+          <p class="intro-desc">
+            上传一张照片，<br />
+            刻成属于你的甲马。<br />
+            一版一色，愿有所寄。
+          </p>
+          <button class="btn btn-primary intro-start" id="start-btn" type="button">
+            起愿
+          </button>
+          <p class="intro-foot">木版墨印 · 一次一版 · 手机可玩</p>
+        </div>
+      </section>
+
+      <!-- 壹 · 起愿 -->
+      <section class="screen" id="s-wish">
+        <div class="screen-inner">
+          <div class="heading heading--wish">
+            <img
+              class="wish-text-art"
+              src="./微信图片_20261129151151_1720_2.png"
+              alt="壹 起愿 · 一张照片，入一版"
+            />
+          </div>
+
+          <button class="upload-well" id="upload-well" type="button" aria-label="上传照片">
+            <canvas id="wish-canvas" width="720" height="540"></canvas>
+            <span class="upload-empty" id="upload-empty">
+              <span class="upload-glyph">相</span>
+              <span class="upload-text">放入一相</span>
+              <span class="upload-hint">点击选择 · 支持 JPG / PNG</span>
+            </span>
+            <span class="upload-change" id="upload-change" hidden>换一张</span>
+            <i class="corner tl"></i><i class="corner tr"></i>
+            <i class="corner bl"></i><i class="corner br"></i>
+          </button>
+          <input type="file" id="file-input" accept="image/*" hidden />
+
+          <div class="field">
+            <span class="field-label">祈愿</span>
+            <div class="theme-grid" id="theme-grid" role="group" aria-label="选择祈愿主题"></div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">印上题名</span>
+            <input
+              class="title-input"
+              id="title-input"
+              type="text"
+              maxlength="6"
+              placeholder="平安神"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="印面上方的题名"
+            />
+            <span class="field-note">1–6 个字；留空则用主题题名</span>
+            <div class="title-presets" id="title-presets" aria-label="参考题名">
+              <button type="button" data-title="好人相逢">好人相逢</button>
+              <button type="button" data-title="摸鱼之神">摸鱼之神</button>
+              <button type="button" data-title="不睡神">不睡神</button>
+              <button type="button" data-title="好眼神">好眼神</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">印色</span>
+            <div class="tone-row" role="group" aria-label="选择印色">
+              <button class="tone-chip tone-black on" type="button" data-tone="black">
+                <i></i><span>墨</span>
+              </button>
+              <button class="tone-chip tone-red" type="button" data-tone="red">
+                <i></i><span>朱</span>
+              </button>
+              <button class="tone-chip tone-indigo" type="button" data-tone="indigo">
+                <i></i><span>靛</span>
+              </button>
+              <button class="tone-chip tone-green" type="button" data-tone="green">
+                <i></i><span>绿</span>
+              </button>
+              <button class="tone-chip tone-ochre" type="button" data-tone="ochre">
+                <i></i><span>赭</span>
+              </button>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" id="to-analyze" type="button" disabled>
+            送入观相
+          </button>
+          <p class="tiny-note" id="wish-mode-note"></p>
+        </div>
+      </section>
+
+      <!-- 贰 · 观相 -->
+      <section class="screen" id="s-analyze">
+        <div class="screen-inner">
+          <div class="heading heading--analyze">
+            <img
+              class="analyze-text-art"
+              src="./微信图片_20261129160908_1724_2.png"
+              alt="贰 观相 · 正面、居中、背景干净最理想"
+            />
+          </div>
+
+          <div class="crop-frame" id="crop-frame">
+            <canvas id="crop-canvas" width="720" height="720"></canvas>
+            <span class="scan-line" id="scan-line"></span>
+            <i class="corner tl"></i><i class="corner tr"></i>
+            <i class="corner bl"></i><i class="corner br"></i>
+            <span class="crop-badge">相</span>
+          </div>
+
+          <div class="zoom-row">
+            <span class="zoom-label">远</span>
+            <input
+              type="range"
+              id="zoom-range"
+              min="1"
+              max="3"
+              step="0.01"
+              value="1"
+              aria-label="缩放照片"
+            />
+            <span class="zoom-label">近</span>
+          </div>
+
+          <div class="btn-row">
+            <button class="btn btn-ghost" id="rechoose" type="button">换一张</button>
+            <button class="btn btn-primary" id="to-carve" type="button">刻版</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 叁 · 制版 -->
+      <section class="screen" id="s-carve">
+        <div class="screen-inner">
+          <div class="heading heading--carve">
+            <div class="carve-art-wrap">
+              <img
+                class="carve-text-art"
+                src="./微信图片_20261129162039_1725_2.png"
+                alt="叁 刻板 · 刻板需要时间，请耐心等待"
+              />
+              <img
+                class="carve-done-art"
+                src="./微信图片_20261129162744_1726_2.png"
+                alt="完成！"
+              />
+            </div>
+            <p class="sr-only" id="carve-status" aria-live="polite"></p>
+          </div>
+
+          <div class="board-frame">
+            <canvas id="carve-canvas" width="720" height="960"></canvas>
+            <div class="board-vignette"></div>
+            <div class="ai-wait" id="ai-wait" hidden>
+              <span class="chisel"></span>
+              <span id="ai-wait-text">刻刀走纹…</span>
+            </div>
+          </div>
+
+          <p class="carve-meta" id="carve-meta"></p>
+
+          <div class="btn-row">
+            <button class="btn btn-ghost" id="carve-fallback" type="button" hidden>
+              先本地刻版
+            </button>
+            <button class="btn btn-primary" id="to-ink" type="button" disabled>上墨</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 肆 · 上墨 -->
+      <section class="screen" id="s-ink">
+        <div class="screen-inner">
+          <div class="heading heading--ink">
+            <img
+              class="ink-text-art"
+              src="./微信图片_20261129163001_1727_2.png"
+              alt="肆 上墨 · 按住画面，上下推开墨辊。墨匀六成即可覆纸"
+            />
+          </div>
+
+          <div class="board-frame ink-board" id="ink-frame">
+            <canvas id="ink-canvas" width="720" height="960"></canvas>
+            <div class="roller-hint" id="roller-hint" aria-hidden="true">
+              <i></i><span>推</span><i></i>
+            </div>
+          </div>
+
+          <div class="meter">
+            <div class="meter-label"><span>墨</span><b id="ink-pct">0%</b></div>
+            <div class="meter-track"><i id="ink-fill"></i></div>
+          </div>
+
+          <button class="btn btn-primary" id="to-paper" type="button" disabled>覆纸</button>
+        </div>
+      </section>
+
+      <!-- 伍 · 覆纸 -->
+      <section class="screen" id="s-paper">
+        <div class="screen-inner">
+          <div class="heading heading--paper">
+            <img
+              class="paper-text-art"
+              src="./微信图片_20261129164204_1728_2.png"
+              alt="伍 覆纸 · 向下拖动纸角，让纸覆在版上"
+            />
+          </div>
+
+          <div class="paper-stage" id="paper-stage">
+            <canvas id="paper-board" width="720" height="960"></canvas>
+            <div class="paper-sheet" id="paper-sheet">
+              <span class="paper-fiber"></span>
+              <span class="paper-corner-note">纸</span>
+            </div>
+          </div>
+
+          <button class="btn btn-ghost" id="paper-auto" type="button">轻轻覆下</button>
+        </div>
+      </section>
+
+      <!-- 陆 · 拓印 -->
+      <section class="screen" id="s-rub">
+        <div class="screen-inner rub-inner">
+          <div class="heading heading--rub">
+            <img
+              class="rub-text-art"
+              src="./微信图片_20261129164745_1730_2.png"
+              alt="陆 拓印 · 按住纸面来回摩擦，拓到七成，即可揭纸"
+            />
+          </div>
+
+          <div class="rub-frame" id="rub-frame">
+            <canvas id="rub-canvas" width="720" height="960"></canvas>
+            <div class="rub-tool" id="rub-tool" aria-hidden="true"></div>
+            <div class="peel-sheet" id="peel-sheet" aria-hidden="true"></div>
+          </div>
+
+          <div class="meter">
+            <div class="meter-label"><span>拓</span><b id="rub-pct">未拓</b></div>
+            <div class="meter-track"><i id="rub-fill"></i></div>
+          </div>
+
+          <button class="btn btn-primary" id="to-peel" type="button" disabled>揭纸</button>
+        </div>
+      </section>
+
+      <!-- 捌 · 成印 -->
+      <section class="screen" id="s-result">
+        <div class="screen-inner result-inner">
+          <div class="heading result-heading">
+            <img
+              class="result-text-art"
+              src="./微信图片_20261129165541_1731_2.png"
+              alt="捌 成印 · 获得了一枚属于自己的甲马印章"
+            />
+            <p class="sr-only" id="result-wish" aria-live="polite"></p>
+          </div>
+
+          <div class="result-stage">
+            <img id="result-img" alt="你生成的甲马印" />
+            <span class="result-pin" aria-hidden="true"></span>
+          </div>
+
+          <div class="result-meta" id="result-meta"></div>
+
+          <div class="btn-row">
+            <button class="btn btn-primary" id="download-btn" type="button">保存此印</button>
+            <button class="btn btn-ghost" id="restart-btn" type="button">再印一张</button>
+          </div>
+
+          <button class="share-link" id="share-btn" type="button">分享这枚印</button>
+
+          <details class="lore">
+            <summary>什么是甲马？</summary>
+            <p>
+              甲马，又称纸马，是云南大理白族地区流传的木版印刷品。乡人请版、上墨、覆纸、拓印，将所祈之神与愿刻入纸中，用于祈福、禳灾、送神。此印取你的影像为相，以单色木版刻成，只是一枚当代的纪念。
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <dialog class="archive-dialog" id="archive-dialog" aria-labelledby="archive-title">
+    <div class="archive-panel">
+      <header class="archive-head">
+        <div class="archive-heading">
+          <p class="archive-kicker">甲马小谱</p>
+          <h2 class="archive-title" id="archive-title">甲马印谱</h2>
+          <p class="archive-sub">所祈之神，所寄之愿。</p>
+        </div>
+        <button class="archive-close" id="archive-close" type="button" aria-label="关闭印谱">
+          ×
+        </button>
+      </header>
+      <div class="archive-grid" id="archive-grid"></div>
+      <p class="archive-foot">
+        甲马从神祇走到日常，刻的始终是人心里的那一点愿。你的这一枚，也是新的一页。
+      </p>
+    </div>
+  </dialog>
+
+  <script>
+    // 启动诊断：模块加载失败时，直接在页面上说明原因
+    (function () {
+      function booted() {
+        return !!window.__JIAMA_BOOTED__;
+      }
+      function box() {
+        return document.getElementById('boot-error');
+      }
+      function show(title, text, detail) {
+        var el = box();
+        if (!el) return;
+        if (title) document.getElementById('boot-error-title').textContent = title;
+        if (text) document.getElementById('boot-error-text').textContent = text;
+        var d = document.getElementById('boot-error-detail');
+        if (detail) {
+          d.textContent = detail;
+          d.hidden = false;
+        } else {
+          d.hidden = true;
+        }
+        el.hidden = false;
+      }
+
+      document
+        .getElementById('boot-error-close')
+        .addEventListener('click', function () {
+          var el = box();
+          if (el) el.hidden = true;
+        });
+
+      window.addEventListener(
+        'error',
+        function (e) {
+          var t = e && e.target;
+          if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK')) {
+            show(
+              '脚本加载失败',
+              '请确认 js 目录完整，或按 F12 查看具体报错。',
+              '加载失败：' + (t.src || t.href)
+            );
+          }
+        },
+        true
+      );
+
+      window.addEventListener('unhandledrejection', function (e) {
+        if (!booted()) {
+          show(
+            '初始化失败',
+            '请按 F12 打开控制台，把第一行红色报错发给我。',
+            String((e && e.reason) || '')
+          );
+        }
+      });
+
+      setTimeout(function () {
+        if (!booted()) {
+          show(
+            '页面脚本没有运行',
+            '请按 F12 打开控制台（Console），看看最上面的红色报错。',
+            '当前地址：' + location.href
+          );
+        }
+      }, 6000);
+    })();
+  </script>
+
+  <!-- 传统脚本：按依赖顺序加载，无需本地服务即可双击运行 -->
+  <script src="./js/util.js"></script>
+  <script src="./js/textures.js"></script>
+  <script src="./js/opening.js"></script>
+  <script src="./js/paper-textures.js"></script>
+  <script src="./js/ai-patterns.js"></script>
+  <script src="./js/themes.js"></script>
+  <script src="./js/analyze.js"></script>
+  <script src="./js/engrave.js"></script>
+  <script src="./js/compose.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/ai.js"></script>
+  <script src="./js/ink-step.js"></script>
+  <script src="./js/paper-step.js"></script>
+  <script src="./js/rub-step.js"></script>
+  <script src="./js/main.js"></script>
+  <script src="./js/archive.js"></script>
+</body>
+</html>
